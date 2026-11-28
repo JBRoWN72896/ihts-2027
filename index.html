@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#b91c1c">
+<title>Vœux IHTS</title>
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root{
+    --rouge:#b91c1c; --rouge-f:#7f1d1d; --rouge-c:#fee2e2;
+    --jour:#f59e0b; --jour-c:#fef3c7; --nuit:#1e3a8a; --nuit-c:#dbeafe;
+    --ok:#15803d; --ok-c:#dcfce7; --gris:#6b7280; --bord:#e5e7eb; --fond:#f6f7f9;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--fond);color:#111827}
+  header{background:linear-gradient(135deg,var(--rouge),var(--rouge-f));color:#fff;padding:18px 16px 0}
+  header h1{margin:0;font-size:1.35rem}
+  header p{margin:4px 0 12px;opacity:.9;font-size:.9rem}
+  nav{display:flex;gap:4px;overflow-x:auto}
+  nav button{flex:1;min-width:max-content;border:0;background:rgba(255,255,255,.15);color:#fff;padding:10px 14px;border-radius:10px 10px 0 0;font-size:.95rem;font-weight:600;cursor:pointer}
+  nav button.actif{background:var(--fond);color:var(--rouge)}
+  main{max-width:1100px;margin:0 auto;padding:16px}
+  .bandeau{padding:10px 12px;border-radius:10px;margin-bottom:12px;font-size:.9rem}
+  .demo{background:#fff7ed;border:1px solid #fdba74}
+  .verrou{background:var(--rouge-c);border:1px solid #fca5a5}
+  .carte{background:#fff;border:1px solid var(--bord);border-radius:14px;padding:14px;margin-bottom:12px}
+  label.titre{display:block;font-weight:700;margin-bottom:6px}
+  select{width:100%;padding:12px;font-size:1rem;border:1px solid var(--bord);border-radius:10px;background:#fff}
+  .compteurs{display:grid;grid-template-columns:1fr 1fr;gap:10px;position:sticky;top:0;z-index:5;background:var(--fond);padding:8px 0}
+  .cpt{border-radius:12px;padding:10px 12px;text-align:center;font-weight:700;border:2px solid transparent}
+  .cpt .v{font-size:1.6rem;display:block}
+  .cpt.js{background:var(--jour-c);color:#92400e}
+  .cpt.ns{background:var(--nuit-c);color:var(--nuit)}
+  .cpt.fait{border-color:var(--ok)}
+  .grille{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+  .mois{background:#fff;border:1px solid var(--bord);border-radius:12px;padding:10px}
+  .mois.plein{border-color:var(--ok);background:#fbfffc}
+  .mois h3{margin:0 0 8px;font-size:.95rem;gap:4px;display:flex;justify-content:space-between;align-items:center}
+  .mois h3 small{font-weight:600;color:var(--gris);font-size:.8rem}
+  .ligne{display:flex;align-items:center;justify-content:space-between;margin:6px 0}
+  .tag{font-weight:700;font-size:.85rem;padding:3px 8px;border-radius:6px}
+  .tag.js{background:var(--jour-c);color:#92400e}
+  .tag.ns{background:var(--nuit-c);color:var(--nuit)}
+  .pm{display:flex;align-items:center;gap:6px}
+  .pm button{width:34px;height:34px;border-radius:50%;border:1px solid var(--bord);background:#fff;font-size:1.2rem;font-weight:700;cursor:pointer;line-height:1}
+  .pm button:disabled{opacity:.3;cursor:not-allowed}
+  .pm span{min-width:18px;text-align:center;font-weight:700;font-size:1.1rem}
+  .actions{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+  .btn{border:0;border-radius:10px;padding:12px 18px;font-size:1rem;font-weight:700;cursor:pointer}
+  .btn.prim{background:var(--rouge);color:#fff;flex:1}
+  .btn.sec{background:#fff;border:1px solid var(--bord);color:#374151}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .msg{margin-top:10px;font-weight:600;min-height:1.2em}
+  .msg.ok{color:var(--ok)} .msg.err{color:var(--rouge)}
+  .table-wrap{overflow-x:auto;background:#fff;border:1px solid var(--bord);border-radius:14px}
+  table{border-collapse:collapse;width:100%;font-size:.85rem}
+  th,td{padding:8px 6px;border-bottom:1px solid var(--bord);text-align:center;white-space:nowrap}
+  th{background:#f9fafb;font-weight:700;position:sticky;top:0}
+  td.nom,th.nom{text-align:left;position:sticky;left:0;background:#fff;font-weight:600;z-index:1}
+  th.nom{background:#f9fafb;z-index:2}
+  .b{display:inline-block;width:20px;height:20px;line-height:20px;border-radius:5px;font-weight:700;font-size:.75rem;margin:0 1px}
+  .b.j{background:var(--jour-c);color:#92400e}
+  .b.n{background:var(--nuit-c);color:var(--nuit)}
+  .statut{font-size:.78rem;font-weight:700;padding:3px 8px;border-radius:999px}
+  .statut.ok{background:var(--ok-c);color:var(--ok)}
+  .statut.enc{background:var(--jour-c);color:#92400e}
+  .statut.vide{background:#f3f4f6;color:var(--gris)}
+  tfoot td{font-weight:700;background:#f9fafb}
+  .recap{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+  .barre{display:flex;height:12px;border-radius:6px;overflow:hidden;background:#f3f4f6;margin:8px 0}
+  .barre .j{background:var(--jour)} .barre .n{background:var(--nuit)}
+  .noms{font-size:.82rem;color:#374151;line-height:1.5}
+  .legende{font-size:.82rem;color:var(--gris);margin:8px 0 12px}
+  .resume{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+  .resume div{background:#fff;border:1px solid var(--bord);border-radius:12px;padding:10px 14px;font-size:.9rem}
+  .resume b{font-size:1.2rem;display:block}
+  .cache{display:none}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="titre">Vœux IHTS</h1>
+  <p id="sousTitre"></p>
+  <nav>
+    <button data-vue="saisie" class="actif">Ma saisie</button>
+    <button data-vue="equipe">Équipe</button>
+    <button data-vue="mois">Par mois</button>
+  </nav>
+</header>
+
+<main>
+  <div id="bandeaux"></div>
+
+  <!-- VUE SAISIE -->
+  <section id="vue-saisie">
+    <div class="carte">
+      <label class="titre" for="agent">Je suis :</label>
+      <select id="agent"><option value="">Choisir mon nom</option></select>
+    </div>
+
+    <div id="zoneSaisie" class="cache">
+      <div class="compteurs">
+        <div class="cpt js" id="cptJS"><span class="v">0/10</span>JS (jour)</div>
+        <div class="cpt ns" id="cptNS"><span class="v">0/8</span>NS (nuit)</div>
+      </div>
+      <p class="legende" id="regle"></p>
+      <div class="grille" id="grille"></div>
+      <div class="actions">
+        <button class="btn sec" id="btnRaz">Tout effacer</button>
+        <button class="btn prim" id="btnSave">Enregistrer</button>
+      </div>
+      <div class="msg" id="msg"></div>
+    </div>
+  </section>
+
+  <!-- VUE ÉQUIPE -->
+  <section id="vue-equipe" class="cache">
+    <div class="resume" id="resumeEquipe"></div>
+    <div class="actions" style="margin:0 0 12px">
+      <button class="btn sec" id="btnRefresh">Actualiser</button>
+      <button class="btn sec" id="btnCsv">Exporter pour Excel (CSV)</button>
+    </div>
+    <p class="legende"><span class="b j">J</span> = JS (garde de jour 12 h) &nbsp; <span class="b n">N</span> = NS (garde de nuit 12 h)</p>
+    <div class="table-wrap"><table id="tableEquipe"></table></div>
+  </section>
+
+  <!-- VUE PAR MOIS -->
+  <section id="vue-mois" class="cache">
+    <p class="legende">Nombre de gardes IHTS demandées par mois, toute l'équipe confondue.</p>
+    <div class="recap" id="recapMois"></div>
+  </section>
+</main>
+
+<script>
+(function(){
+  const C = window.IHTS_CONFIG;
+  const NOMS_MOIS = ["janv.","févr.","mars","avr.","mai","juin","juil.","août","sept.","oct.","nov.","déc."];
+  const NOMS_MOIS_LONGS = ["Janvier","Février","Mars","Avril","Mai","Juin","Juillet","Août","Septembre","Octobre","Novembre","Décembre"];
+
+  // ---- Les 12 mois de la période ----
+  const [a0, m0] = C.debut.split("-").map(Number);
+  const MOIS = [];
+  for (let i = 0; i < 12; i++) {
+    const d = new Date(a0, m0 - 1 + i, 1);
+    const cle = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
+    MOIS.push({ cle, court: NOMS_MOIS[d.getMonth()] + " " + String(d.getFullYear()).slice(2), long: NOMS_MOIS_LONGS[d.getMonth()] + " " + d.getFullYear() });
+  }
+
+  const verrouille = C.dateLimite && new Date() > new Date(C.dateLimite + "T23:59:59");
+  const modeDemo = !C.supabaseUrl || !C.supabaseKey;
+  const sb = modeDemo ? null : window.supabase.createClient(C.supabaseUrl, C.supabaseKey);
+
+  // ---- Stockage ----
+  const LS = "ihts-demo-donnees";
+  async function charger() {
+    if (modeDemo) {
+      try { return JSON.parse(localStorage.getItem(LS) || "{}"); } catch(e) { return {}; }
+    }
+    const { data, error } = await sb.from("ihts").select("*");
+    if (error) throw error;
+    const res = {};
+    data.forEach(r => res[r.agent] = r);
+    return res;
+  }
+  async function enregistrer(agent, choix, complet) {
+    const ligne = { agent, choix, complet, updated_at: new Date().toISOString() };
+    if (modeDemo) {
+      const d = await charger(); d[agent] = ligne;
+      try { localStorage.setItem(LS, JSON.stringify(d)); } catch(e) {}
+      return;
+    }
+    const { error } = await sb.from("ihts").upsert(ligne, { onConflict: "agent" });
+    if (error) throw error;
+  }
+
+  // ---- État ----
+  let donnees = {};
+  let agentCourant = "";
+  let choix = {};
+  let modifie = false;
+
+  const $ = id => document.getElementById(id);
+  const vide = () => { const o = {}; MOIS.forEach(m => o[m.cle] = { js: 0, ns: 0 }); return o; };
+  const totaux = ch => MOIS.reduce((t, m) => { t.js += (ch[m.cle]?.js || 0); t.ns += (ch[m.cle]?.ns || 0); return t; }, { js: 0, ns: 0 });
+  const estComplet = ch => { const t = totaux(ch); return t.js === C.objectifJS && t.ns === C.objectifNS; };
+  const fmtDate = s => new Date(s).toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric" });
+
+  // ---- En-tête ----
+  $("titre").textContent = C.titre;
+  document.title = C.titre;
+  $("sousTitre").textContent = "Période : " + MOIS[0].long + " à " + MOIS[11].long + " · " + C.objectifJS + " JS + " + C.objectifNS + " NS par agent";
+  $("regle").textContent = "Maximum " + C.maxParMois + " IHTS par mois (JS et NS confondus). Placez vos " + C.objectifJS + " JS et " + C.objectifNS + " NS puis enregistrez.";
+
+  let bandeaux = "";
+  if (modeDemo) bandeaux += '<div class="bandeau demo"><b>Mode démo :</b> la base de données n\'est pas encore reliée, les saisies restent sur cet appareil uniquement.</div>';
+  if (verrouille) bandeaux += '<div class="bandeau verrou"><b>Saisie clôturée</b> depuis le ' + fmtDate(C.dateLimite) + '. Les vœux sont consultables mais ne peuvent plus être modifiés.</div>';
+  else if (C.dateLimite) bandeaux += '<div class="bandeau" style="background:#fff;border:1px solid var(--bord)">Date limite de saisie : <b>' + fmtDate(C.dateLimite) + '</b></div>';
+  $("bandeaux").innerHTML = bandeaux;
+
+  // ---- Liste des agents ----
+  C.agents.forEach(n => { const o = document.createElement("option"); o.value = n; o.textContent = n; $("agent").appendChild(o); });
+  try { const dernier = localStorage.getItem("ihts-dernier-agent"); if (dernier && C.agents.includes(dernier)) $("agent").value = dernier; } catch(e) {}
+
+  // ---- Navigation ----
+  document.querySelectorAll("nav button").forEach(b => b.addEventListener("click", async () => {
+    document.querySelectorAll("nav button").forEach(x => x.classList.toggle("actif", x === b));
+    ["saisie", "equipe", "mois"].forEach(v => $("vue-" + v).classList.toggle("cache", v !== b.dataset.vue));
+    if (b.dataset.vue !== "saisie") { await rafraichir(); }
+  }));
+
+  // ---- Saisie ----
+  function chargerAgent() {
+    agentCourant = $("agent").value;
+    try { localStorage.setItem("ihts-dernier-agent", agentCourant); } catch(e) {}
+    $("zoneSaisie").classList.toggle("cache", !agentCourant);
+    if (!agentCourant) return;
+    choix = vide();
+    const ex = donnees[agentCourant];
+    if (ex && ex.choix) MOIS.forEach(m => { if (ex.choix[m.cle]) choix[m.cle] = { js: ex.choix[m.cle].js || 0, ns: ex.choix[m.cle].ns || 0 }; });
+    modifie = false;
+    $("msg").textContent = ex ? "Dernière mise à jour : " + new Date(ex.updated_at).toLocaleString("fr-FR") : "";
+    $("msg").className = "msg";
+    dessinerSaisie();
+  }
+
+  function dessinerSaisie() {
+    const t = totaux(choix);
+    $("cptJS").querySelector(".v").textContent = t.js + "/" + C.objectifJS;
+    $("cptNS").querySelector(".v").textContent = t.ns + "/" + C.objectifNS;
+    $("cptJS").classList.toggle("fait", t.js === C.objectifJS);
+    $("cptNS").classList.toggle("fait", t.ns === C.objectifNS);
+
+    $("grille").innerHTML = MOIS.map(m => {
+      const c = choix[m.cle], tot = c.js + c.ns, plein = tot >= C.maxParMois;
+      const ligne = (type, lib) => {
+        const max = type === "js" ? C.objectifJS : C.objectifNS;
+        const peutPlus = !verrouille && !plein && t[type] < max;
+        const peutMoins = !verrouille && c[type] > 0;
+        return '<div class="ligne"><span class="tag ' + type + '">' + lib + '</span><div class="pm">' +
+          '<button data-m="' + m.cle + '" data-t="' + type + '" data-d="-1" ' + (peutMoins ? "" : "disabled") + ' aria-label="Retirer">−</button>' +
+          '<span>' + c[type] + '</span>' +
+          '<button data-m="' + m.cle + '" data-t="' + type + '" data-d="1" ' + (peutPlus ? "" : "disabled") + ' aria-label="Ajouter">+</button></div></div>';
+      };
+      return '<div class="mois' + (plein ? " plein" : "") + '"><h3>' + m.long + '<small>' + tot + '/' + C.maxParMois + '</small></h3>' + ligne("js", "JS") + ligne("ns", "NS") + '</div>';
+    }).join("");
+
+    $("btnSave").disabled = verrouille || !modifie;
+    $("btnRaz").disabled = verrouille || (t.js + t.ns === 0);
+    $("btnSave").textContent = estComplet(choix) ? "Enregistrer mes vœux" : "Enregistrer (incomplet)";
+  }
+
+  $("grille").addEventListener("click", e => {
+    const b = e.target.closest("button[data-m]"); if (!b || b.disabled) return;
+    choix[b.dataset.m][b.dataset.t] += Number(b.dataset.d);
+    modifie = true; $("msg").textContent = ""; dessinerSaisie();
+  });
+
+  $("btnRaz").addEventListener("click", () => {
+    if (!confirm("Effacer toute votre saisie ?")) return;
+    choix = vide(); modifie = true; dessinerSaisie();
+  });
+
+  $("btnSave").addEventListener("click", async () => {
+    const complet = estComplet(choix);
+    if (!complet) {
+      const t = totaux(choix);
+      if (!confirm("Il vous reste " + (C.objectifJS - t.js) + " JS et " + (C.objectifNS - t.ns) + " NS à placer.\nEnregistrer quand même en brouillon ?")) return;
+    }
+    $("btnSave").disabled = true;
+    try {
+      await enregistrer(agentCourant, choix, complet);
+      donnees = await charger();
+      modifie = false;
+      $("msg").textContent = complet ? "Vœux enregistrés et complets. Merci !" : "Brouillon enregistré. Pensez à compléter avant la date limite.";
+      $("msg").className = "msg ok";
+    } catch (err) {
+      $("msg").textContent = "Erreur d'enregistrement : " + (err.message || err) + ". Vérifiez votre connexion et réessayez.";
+      $("msg").className = "msg err";
+    }
+    dessinerSaisie();
+  });
+
+  $("agent").addEventListener("change", () => {
+    if (modifie && !confirm("Vos modifications ne sont pas enregistrées. Changer quand même ?")) { $("agent").value = agentCourant; return; }
+    chargerAgent();
+  });
+
+  // ---- Vue équipe ----
+  function statutDe(n) {
+    const r = donnees[n];
+    if (!r) return '<span class="statut vide">Non saisi</span>';
+    return r.complet ? '<span class="statut ok">Complet</span>' : '<span class="statut enc">Incomplet</span>';
+  }
+
+  function dessinerEquipe() {
+    const nbComplet = C.agents.filter(n => donnees[n]?.complet).length;
+    const nbEnCours = C.agents.filter(n => donnees[n] && !donnees[n].complet).length;
+    const nbVide = C.agents.length - nbComplet - nbEnCours;
+    $("resumeEquipe").innerHTML =
+      '<div><b>' + nbComplet + '/' + C.agents.length + '</b>complets</div>' +
+      '<div><b>' + nbEnCours + '</b>incomplets</div>' +
+      '<div><b>' + nbVide + '</b>non saisis</div>';
+
+    const totMois = MOIS.map(() => ({ js: 0, ns: 0 }));
+    let html = '<thead><tr><th class="nom">Agent</th>' + MOIS.map(m => '<th>' + m.court + '</th>').join("") + '<th>JS</th><th>NS</th><th>Statut</th></tr></thead><tbody>';
+    C.agents.forEach(n => {
+      const ch = donnees[n]?.choix || {};
+      const t = totaux(ch);
+      html += '<tr><td class="nom">' + n + '</td>' + MOIS.map((m, i) => {
+        const c = ch[m.cle] || { js: 0, ns: 0 };
+        totMois[i].js += c.js || 0; totMois[i].ns += c.ns || 0;
+        return '<td>' + '<span class="b j">J</span>'.repeat(c.js || 0) + '<span class="b n">N</span>'.repeat(c.ns || 0) + '</td>';
+      }).join("") + '<td>' + t.js + '</td><td>' + t.ns + '</td><td>' + statutDe(n) + '</td></tr>';
+    });
+    html += '</tbody><tfoot><tr><td class="nom">Total</td>' + totMois.map(t => '<td>' + (t.js + t.ns ? t.js + "J " + t.ns + "N" : "") + '</td>').join("") + '<td></td><td></td><td></td></tr></tfoot>';
+    $("tableEquipe").innerHTML = html;
+  }
+
+  // ---- Vue par mois ----
+  function dessinerMois() {
+    const totaux = MOIS.map(m => {
+      const r = { js: 0, ns: 0, agents: [] };
+      C.agents.forEach(n => {
+        const c = donnees[n]?.choix?.[m.cle];
+        if (c && (c.js || c.ns)) {
+          r.js += c.js || 0; r.ns += c.ns || 0;
+          r.agents.push(n + " (" + [c.js ? c.js + " JS" : "", c.ns ? c.ns + " NS" : ""].filter(Boolean).join(", ") + ")");
+        }
+      });
+      return r;
+    });
+    const max = Math.max(1, ...totaux.map(t => t.js + t.ns));
+    $("recapMois").innerHTML = MOIS.map((m, i) => {
+      const t = totaux[i], tot = t.js + t.ns;
+      return '<div class="carte" style="margin:0"><h3 style="margin:0;display:flex;justify-content:space-between">' + m.long + '<span>' + tot + '</span></h3>' +
+        '<div class="barre"><div class="j" style="width:' + (t.js / max * 100) + '%"></div><div class="n" style="width:' + (t.ns / max * 100) + '%"></div></div>' +
+        '<div style="font-size:.85rem;margin-bottom:6px"><span class="tag js">' + t.js + ' JS</span> <span class="tag ns">' + t.ns + ' NS</span></div>' +
+        '<div class="noms">' + (t.agents.length ? t.agents.join("<br>") : "<i>Aucune demande</i>") + '</div></div>';
+    }).join("");
+  }
+
+  // ---- Export CSV (Excel) ----
+  $("btnCsv").addEventListener("click", () => {
+    const lignes = [["Agent", ...MOIS.flatMap(m => [m.long + " JS", m.long + " NS"]), "Total JS", "Total NS", "Statut", "Mise à jour"]];
+    C.agents.forEach(n => {
+      const r = donnees[n], ch = r?.choix || {}, t = totaux(ch);
+      lignes.push([n, ...MOIS.flatMap(m => [ch[m.cle]?.js || 0, ch[m.cle]?.ns || 0]), t.js, t.ns,
+        !r ? "Non saisi" : r.complet ? "Complet" : "Incomplet", r ? new Date(r.updated_at).toLocaleString("fr-FR") : ""]);
+    });
+    const csv = "﻿" + lignes.map(l => l.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(";")).join("\r\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    a.download = "voeux-ihts-" + MOIS[0].cle + ".csv";
+    a.click();
+  });
+
+  // ---- Démarrage ----
+  async function rafraichir() {
+    try { donnees = await charger(); }
+    catch (err) { $("bandeaux").insertAdjacentHTML("afterbegin", '<div class="bandeau verrou">Impossible de joindre la base : ' + (err.message || err) + '</div>'); }
+    dessinerEquipe(); dessinerMois();
+  }
+  $("btnRefresh").addEventListener("click", rafraichir);
+
+  (async () => { await rafraichir(); if ($("agent").value) chargerAgent(); })();
+})();
+</script>
+</body>
+</html>
